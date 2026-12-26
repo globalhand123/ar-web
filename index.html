@@ -34,12 +34,12 @@
 
   <div id="start">
     <h1>AR Learn Colors</h1>
-    <p>Allow the camera, then point it at the ImageTrail marker. Keep all four corners in view.</p>
+    <p>Allow the camera, then point it at the lion picture. Keep all four corners in view.</p>
     <button id="startBtn">Tap to start</button>
   </div>
 
   <a-scene
-       mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.01; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 5;"
+       mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.001; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 5;"
     color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights"
     vr-mode-ui="enabled: false"
@@ -82,9 +82,10 @@
 
     // MindAR fires targetFound and targetLost events on the target entity.
     target.addEventListener("targetFound", function () {
-            // Make the video the same shape as the marker, so all four corners match.
+      // Make the video the same shape as the marker, so all four corners match.
       const m = target.components["mindar-image-target"].postMatrix.elements;
       target.querySelector("a-video").setAttribute("height", 2 * m[13] / m[0]);
+
       clearTimeout(lostTargetTimer);
       playVideo();
     });
