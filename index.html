@@ -80,11 +80,14 @@
       startOverlay.style.display = "none";
     });
 
-    // MindAR fires targetFound and targetLost events on the target entity.
+      // MindAR fires targetFound and targetLost events on the target entity.
     target.addEventListener("targetFound", function () {
-      // Make the video the same shape as the marker, so all four corners match.
+      // Make the video the marker's shape, slightly larger to cover the edges.
       const m = target.components["mindar-image-target"].postMatrix.elements;
-      target.querySelector("a-video").setAttribute("height", 2 * m[13] / m[0]);
+      const plane = target.querySelector("a-video");
+      plane.setAttribute("width", 1.08);
+      plane.setAttribute("height", 1.08 * 2 * m[13] / m[0]);
+      plane.setAttribute("position", "0.02 0 0");
 
       clearTimeout(lostTargetTimer);
       playVideo();
