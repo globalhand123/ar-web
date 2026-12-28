@@ -39,7 +39,7 @@
   </div>
 
   <a-scene
-       mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.05; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 5;"
+       mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.001; filterBeta: 1000; missTolerance: 10; warmupTolerance: 5;"
     color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights"
     vr-mode-ui="enabled: false"
@@ -52,7 +52,7 @@
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
     <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <a-video src="#vid" position="0 0 0" width="1" height="1" rotation="0 0 0"></a-video>
+      <a-video src="#vid" position="0 0 0" width="1" height="0.560345" rotation="0 0 0"></a-video>
     </a-entity>
   </a-scene>
 
@@ -82,13 +82,6 @@
 
     // MindAR fires targetFound and targetLost events on the target entity.
         target.addEventListener("targetFound", function () {
-      // Make the video the marker's shape, slightly larger to cover the edges.
-      const m = target.components["mindar-image-target"].postMatrix.elements;
-      const plane = target.querySelector("a-video");
-      plane.setAttribute("width", 1.08);
-      plane.setAttribute("height", 1.08 * 2 * m[13] / m[0]);
-      plane.setAttribute("position", "0.02 0 0");
-
       clearTimeout(lostTargetTimer);
       playVideo();
     });
