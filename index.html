@@ -86,7 +86,7 @@
       const m = target.components["mindar-image-target"].postMatrix.elements;
       const plane = target.querySelector("a-video");
       plane.setAttribute("width", 1.06);
-      plane.setAttribute("height", 1.06 * 2 * m[13] / m[0]);
+      plane.setAttribute("height", 1.06 * 4 * m[13] / m[0]);
       plane.setAttribute("position", "0.01 0 0");
 
       clearTimeout(lostTargetTimer);
