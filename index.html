@@ -84,7 +84,7 @@
     target.addEventListener("targetFound", function () {
       // Make the video the same shape as the marker, so all four corners match.
       const m = target.components["mindar-image-target"].postMatrix.elements;
-      target.querySelector("a-video").setAttribute("height", 2 * m[13] / m[1]);
+      target.querySelector("a-video").setAttribute("height", 2 * m[13] / m[0]);
 
       clearTimeout(lostTargetTimer);
       playVideo();
