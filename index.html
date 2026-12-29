@@ -34,68 +34,64 @@
 
   <div id="start">
     <h1>AR Learn Colors</h1>
-    <p>Allow the camera, then point it at the lion picture. Keep all four corners in view.</p>
-    <button id="startBtn">Tap to start</button>
+    <p>Allow the camera, then point it at the picture. Keep all four corners in view.</p>
+    <button id="startBtn" disabled>Loading…</button>
   </div>
 
-  <a-scene
-       mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.01; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 5;"
-    color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights"
-    vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: false">
-
-    <a-assets>
-      <video id="vid" src="./video.mp4" preload="auto" loop playsinline webkit-playsinline crossorigin="anonymous"></video>
-    </a-assets>
-
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-    <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <a-video src="#vid" position="0 0 0" width="1" height="1" rotation="0 0 0"></a-video>
-    </a-entity>
-  </a-scene>
-
   <script>
-    const video = document.querySelector("#vid");
-    const target = document.querySelector("#target");
     const startOverlay = document.querySelector("#start");
     const startBtn = document.querySelector("#startBtn");
-    let lostTargetTimer;
+    const slug = (new URLSearchParams(location.search).get("c") || "").replace(/[^a-z0-9-]/g, "");
+    let videos = [];
 
-    function playVideo() {
-      const p = video.play();
-      if (p && p.catch) { p.catch(function () {}); }
+    async function setup() {
+      // Without ?c= the page works as before: targets.mind and video.mp4.
+      let cfg = { base: "./", videos: ["video.mp4"], shape: "square", v: "" };
+      if (slug) {
+        const base = "./campaigns/" + slug + "/";
+        const r = await fetch(base + "config.json?t=" + Date.now());
+        if (!r.ok) throw new Error("Campaign not found");
+        cfg = Object.assign(await r.json(), { base: base });
+      }
+      const q = cfg.v ? "?v=" + cfg.v : "";
+      document.body.insertAdjacentHTML("beforeend",
+        '<a-scene mindar-image="imageTargetSrc: ' + cfg.base + 'targets.mind' + q + '; filterMinCF: 0.005; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 5;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">' +
+        '<a-assets>' + cfg.videos.map((f, i) => '<video id="vid' + i + '" src="' + cfg.base + f + q + '" preload="auto" loop playsinline webkit-playsinline crossorigin="anonymous"></video>').join("") + '</a-assets>' +
+        '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
+        cfg.videos.map((f, i) => '<a-entity id="target' + i + '" mindar-image-target="targetIndex: ' + i + '"><a-video src="#vid' + i + '" position="0.02 0 0" width="1.08" height="1.08"></a-video></a-entity>').join("") +
+        '</a-scene>');
+
+      videos = cfg.videos.map((f, i) => {
+        const video = document.querySelector("#vid" + i);
+        const target = document.querySelector("#target" + i);
+        let timer;
+        target.addEventListener("targetFound", function () {
+          const m = target.components["mindar-image-target"].postMatrix.elements;
+          const ratio = cfg.shape === "square" ? 1 : 2 * m[13] / m[0];
+          target.querySelector("a-video").setAttribute("height", 1.08 * ratio);
+          clearTimeout(timer);
+          video.play().catch(function () {});
+        });
+        target.addEventListener("targetLost", function () {
+          clearTimeout(timer);
+          timer = setTimeout(function () { video.pause(); }, 300);
+        });
+        return video;
+      });
+      startBtn.disabled = false;
+      startBtn.textContent = "Tap to start";
     }
 
-    // The first tap unlocks sound, because phones block sound until the user taps.
+    // The first tap unlocks sound for every video.
     startBtn.addEventListener("click", function () {
-      video.muted = false;
-      const p = video.play();
-      if (p && p.then) {
-        p.then(function () { video.pause(); video.currentTime = 0; }).catch(function () {});
-      } else {
-        video.pause();
-      }
+      videos.forEach(function (video) {
+        video.muted = false;
+        video.play().then(function () { video.pause(); video.currentTime = 0; }).catch(function () {});
+      });
       startOverlay.style.display = "none";
     });
 
-      // MindAR fires targetFound and targetLost events on the target entity.
-    target.addEventListener("targetFound", function () {
-      // Make the video the marker's shape, slightly larger to cover the edges.
-      const m = target.components["mindar-image-target"].postMatrix.elements;
-      const plane = target.querySelector("a-video");
-      plane.setAttribute("width", 1.06);
-                plane.setAttribute("height", 1.06 * 2 * m[13] / m[0]);
-      plane.setAttribute("position", "0.02 0 0");
-
-      clearTimeout(lostTargetTimer);
-      playVideo();
-    });
-    target.addEventListener("targetLost", function () {
-      clearTimeout(lostTargetTimer);
-      lostTargetTimer = setTimeout(function () { video.pause(); }, 300);
-    });
+    setup().catch(function (e) { startBtn.textContent = e.message; });
   </script>
 </body>
 </html>
